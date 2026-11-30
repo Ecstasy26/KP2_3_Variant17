@@ -22,6 +22,16 @@ const showForm = ref(false)
 const editingId = ref(null)
 const newProjectTitle = ref('')
 const newProjectError = ref('')
+const viewMode = ref('list')
+
+const kanbanColumns = computed(() => [
+  { status: 'todo', title: 'Заплановано' },
+  { status: 'progress', title: 'У роботі' },
+  { status: 'done', title: 'Виконано' },
+].map((column) => ({
+  ...column,
+  tasks: visibleTasks.value.filter((task) => task.status === column.status),
+})))
 
 const editingTask = computed(() => tasks.value.find((task) => task.id === editingId.value) ?? null)
 const projectStats = computed(() => projects.value.map((project) => ({
@@ -154,15 +164,44 @@ function handleDelete(id) {
       <section class="tf3-section">
         <div class="tf3-section-heading">
           <div>
-            <div class="tf3-eyebrow">TASK LIST</div>
-            <h2>Список завдань</h2>
+            <div class="tf3-eyebrow">{{ viewMode === 'kanban' ? 'KANBAN' : 'TASK LIST' }}</div>
+            <h2>{{ viewMode === 'kanban' ? 'Дошка завдань' : 'Список завдань' }}</h2>
           </div>
           <div class="tf3-counter">
             Показано: {{ visibleTasks.length }} із {{ tasks.length }}
           </div>
         </div>
 
-        <div v-if="visibleTasks.length" class="tf3-task-grid">
+        <div class="tf9-view-switch" role="group" aria-label="Вигляд списку завдань">
+          <button
+            v-for="[mode, label] in [['list', 'Список'], ['kanban', 'Kanban']]"
+            :key="mode"
+            type="button"
+            class="tf5-btn"
+            :class="{ 'tf5-btn--primary': viewMode === mode }"
+            :aria-pressed="viewMode === mode"
+            @click="viewMode = mode"
+          >{{ label }}</button>
+        </div>
+
+        <div v-if="viewMode === 'kanban'" class="tf9-kanban" aria-label="Kanban-дошка">
+          <section v-for="column in kanbanColumns" :key="column.status" class="tf9-kanban-column">
+            <h3>{{ column.title }} <span>{{ column.tasks.length }}</span></h3>
+            <TaskCard
+              v-for="task in column.tasks"
+              :key="task.id"
+              :task="task"
+              :project-title="projectStore.projectTitle(task.projectId)"
+              @status-change="taskStore.setTaskStatus"
+              @priority-change="taskStore.setTaskPriority"
+              @edit="startEdit"
+              @delete="handleDelete"
+            />
+            <p v-if="!column.tasks.length">Немає завдань</p>
+          </section>
+        </div>
+
+        <div v-else-if="visibleTasks.length" class="tf3-task-grid">
           <TaskCard
             v-for="task in visibleTasks"
             :key="task.id"
@@ -189,3 +228,45 @@ function handleDelete(id) {
     </template>
   </f7-page>
 </template>
+
+<style scoped>
+.tf9-view-switch {
+  display: flex;
+  gap: 8px;
+  margin: 0 0 14px;
+}
+
+.tf9-kanban {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  align-items: start;
+}
+
+.tf9-kanban-column {
+  min-width: 0;
+  padding: 12px;
+  border: 1px solid #28435f;
+  border-radius: 12px;
+  background: #101d2e;
+  overflow-wrap: anywhere;
+}
+
+.tf9-kanban-column h3 {
+  margin: 0 0 10px;
+  color: #edf4ff;
+}
+
+.tf9-kanban-column h3 span {
+  margin-left: 6px;
+  color: #71d7ff;
+}
+
+.tf9-kanban-column :deep(.tf3-task-card) {
+  margin-bottom: 10px;
+}
+
+@media (max-width: 780px) {
+  .tf9-kanban { grid-template-columns: 1fr; }
+}
+</style>
