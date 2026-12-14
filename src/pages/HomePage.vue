@@ -22,6 +22,9 @@ const { projectCount } = storeToRefs(projectStore)
         <div class="tf3-eyebrow">TASKFLOW / DASHBOARD</div>
         <h1>Панель керування</h1>
         <p>Контролюйте виконання завдань та їхні пріоритети. Проєктів: {{ projectCount }}.</p>
+        <f7-link class="server-link" href="/server-data/">
+          <f7-icon f7="tray_2" size="18" /> Серверні дані
+        </f7-link>
       </section>
       <section class="tf3-stat-grid">
         <div class="tf3-stat"><span class="tf3-stat-label">Усього завдань</span>
@@ -53,3 +56,12 @@ const { projectCount } = storeToRefs(projectStore)
     </template>
   </f7-page>
 </template>
+
+<style scoped>
+.tf3-hero .server-link {
+  display: inline-flex; gap: 9px; align-items: center; margin-top: 16px;
+  padding: 9px 16px; background: #14688e; border: 1px solid #308db5;
+  color: #fff; font-weight: 600; border-radius: 9px;
+}
+.tf3-hero .server-link:hover { background: #197da5; }
+</style>
