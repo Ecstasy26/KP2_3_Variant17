@@ -34,13 +34,15 @@ export default defineConfig({
       },
       workbox: {
         navigateFallback: '/index.html',
+        navigateFallbackDenylist: [/^\/api(?:\/|$)/],
         globPatterns: ['**/*.{html,js,css,png,svg,ico,woff2}'],
         cleanupOutdatedCaches: true,
       },
     }),
   ],
   server: {
-    host: '0.0.0.0',
+    host: '127.0.0.1',
+    proxy: { '/api': 'http://127.0.0.1:8787' },
     port: 5173,
   },
 });
