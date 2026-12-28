@@ -6,9 +6,12 @@ export const session = {
   clear: () => sessionStorage.removeItem(key),
 }
 
-export async function api(path, method = 'GET', data) {
+export async function api(path, method = 'GET', data, expectedToken) {
   const authForm = path === '/auth/login' || path === '/auth/register'
   const token = authForm ? null : session.get()
+  if (expectedToken !== undefined && expectedToken !== token) {
+    throw new Error('Сесію змінено. Спробуйте знову у своєму акаунті.')
+  }
   const headers = { Accept: 'application/json' }
   if (data !== undefined) headers['Content-Type'] = 'application/json'
   if (token) headers.Authorization = 'Bearer ' + token
@@ -23,7 +26,7 @@ export async function api(path, method = 'GET', data) {
       ...(data === undefined ? {} : { body: JSON.stringify(data) }),
     })
   } catch {
-    throw new Error('Немає зв’язку з API. Переконайтеся, що запущено локальний сервер.')
+    throw new Error('Немає зв’язку з API. Перевірте з’єднання та повторіть спробу.')
   }
 
   // Запізніла відповідь від попередньої сесії не повинна вимикати нову.
@@ -36,7 +39,7 @@ export async function api(path, method = 'GET', data) {
   try {
     result = await response.json()
   } catch {
-    throw new Error('API не повернув JSON. Перевірте запуск Worker на порту 8787.')
+    throw new Error('Сервер повернув несподівану відповідь. Перевірте /api/health.')
   }
   if (!response.ok) {
     let message = result.error ?? 'Не вдалося виконати запит.'

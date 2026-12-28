@@ -1,13 +1,16 @@
 <script setup>
-import { onMounted, onUnmounted } from 'vue'
+import { onMounted, onUnmounted, ref, watch } from 'vue'
 import { useAuthStore } from './stores/auth.js'
 import AuthPage from './pages/AuthPage.vue'
 import SecureWorkspace from './pages/SecureWorkspace.vue'
+import KanbanPage from './pages/KanbanPage.vue'
 import './css/auth-workspace.css'
 
 const auth = useAuthStore()
+const section = ref('board')
 const onUnauthorized = () => auth.reset('Сесію завершено. Увійдіть знову.')
 const params = { name: 'TaskFlow', id: 'com.taskflow.app', theme: 'auto' }
+watch(() => auth.user?.id, () => { section.value = 'board' })
 
 onMounted(() => {
   window.addEventListener('taskflow:unauthorized', onUnauthorized)
@@ -29,7 +32,14 @@ onUnmounted(() => window.removeEventListener('taskflow:unauthorized', onUnauthor
             <p role="alert">{{ auth.restoreError }}</p>
             <button class="auth-primary" type="button" @click="auth.restore()">Повторити перевірку</button>
           </section>
-          <SecureWorkspace v-else-if="auth.authenticated" :key="auth.user.id" />
+          <template v-else-if="auth.authenticated">
+            <nav class="auth-switch board-navigation" aria-label="Розділи TaskFlow">
+              <button type="button" :aria-pressed="section === 'board'" @click="section = 'board'">Дошка</button>
+              <button type="button" :aria-pressed="section === 'workspace'" @click="section = 'workspace'">Завдання і проєкти</button>
+            </nav>
+            <KanbanPage v-if="section === 'board'" :key="'board:' + auth.user.id" :owner="auth.user.id" />
+            <SecureWorkspace v-else :key="'workspace:' + auth.user.id" />
+          </template>
           <AuthPage v-else />
         </main>
       </f7-page>
