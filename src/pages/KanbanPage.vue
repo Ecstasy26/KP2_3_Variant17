@@ -4,6 +4,7 @@ import { useAuthStore } from '../stores/auth.js'
 import { readBoard, enqueue, discardIssue } from '../services/boardDb.js'
 import { session } from '../services/secureApi.js'
 import { syncBoard } from '../services/syncBoard.js'
+import { isStatusConflict } from '../services/statusConflict.js'
 import '../css/kanban.css'
 
 const props = defineProps({ owner: { type: String, required: true } })
@@ -24,6 +25,7 @@ let syncAgain = false
 const savedById = computed(() => new Map(board.value.cards.map(card => [card.id, card])))
 const pendingById = computed(() => new Map(board.value.pending.map(edit => [edit.taskId, edit])))
 const problems = computed(() => board.value.pending.filter(edit => edit.issue))
+const conflictCount = computed(() => board.value.pending.filter(isStatusConflict).length)
 const columns = computed(() => {
   const groups = { todo: [], in_progress: [], done: [] }
   for (const card of board.value.cards) {
@@ -156,6 +158,7 @@ onUnmounted(() => {
       <div class="board-metrics">
         <span class="board-state" :class="{ 'board-offline': !online }" role="status">{{ online ? 'Онлайн' : 'Офлайн' }}</span>
         <span class="board-queue" role="status">Черга: <strong>{{ board.pending.length }}</strong></span>
+        <span class="board-queue board-conflicts" role="status">Конфліктів: <strong>{{ conflictCount }}</strong></span>
       </div>
       <button class="auth-primary" type="button" :disabled="!online || syncing || !ready" @click="synchronize">
         {{ syncing ? 'Синхронізація…' : 'Синхронізувати' }}
@@ -169,12 +172,12 @@ onUnmounted(() => {
       <article v-for="edit in problems" :key="edit.operationId" class="board-problem">
         <div>
           <h3>{{ edit.title }}</h3>
-          <p>{{ edit.issue.text }}</p>
-          <p v-if="edit.issue.kind === 'conflict' && savedById.has(edit.taskId)">Стан сервера: <strong>{{ labels[savedById.get(edit.taskId).status] }}</strong></p>
+          <p>{{ typeof edit.issue === 'string' ? edit.issue : edit.issue.text }}</p>
+          <p v-if="isStatusConflict(edit) && savedById.has(edit.taskId)">Стан сервера: <strong>{{ labels[savedById.get(edit.taskId).status] }}</strong></p>
           <p>Ваш вибір: <strong>{{ labels[edit.status] }}</strong></p>
         </div>
         <button class="auth-secondary" type="button" :disabled="writing.has(edit.taskId)" @click="accept(edit)">
-          {{ edit.issue.kind === 'conflict' ? 'Прийняти стан сервера' : 'Прибрати намір' }}
+          {{ isStatusConflict(edit) ? 'Прийняти стан сервера' : 'Прибрати намір' }}
         </button>
       </article>
     </section>

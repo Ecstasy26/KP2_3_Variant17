@@ -18,9 +18,15 @@ export async function syncBoard(owner, token) {
         decisions.push({ edit })
       } catch (error) {
         if (error.status === 409) {
-          decisions.push({ edit, issue: { kind: 'conflict', text: 'Статус змінився в іншому вікні або на пристрої.' } })
+          decisions.push({
+            edit, issueStatus: error.status,
+            issue: { kind: 'conflict', text: 'Статус змінився в іншому вікні або на пристрої.' },
+          })
         } else if (error.status === 404) {
-          decisions.push({ edit, issue: { kind: 'missing', text: 'Завдання більше недоступне.' } })
+          decisions.push({
+            edit, issueStatus: error.status,
+            issue: { kind: 'missing', text: 'Завдання більше недоступне.' },
+          })
         } else throw error
       }
     }
